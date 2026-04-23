@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quiz de Música – 1º ESO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka+One&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #FFF0F7 0%, #F0F5FF 50%, #F0FFF8 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 28px 16px 60px;
+    }
+
+    #app-root { width: 100%; max-width: 580px; }
+
+    .quiz-header { text-align: center; margin-bottom: 24px; }
+    .quiz-header h1 {
+      font-family: 'Fredoka One', cursive;
+      font-size: 30px;
+      color: #6B4FBB;
+      letter-spacing: 0.5px;
+    }
+    .quiz-header p { font-size: 14px; color: #9B8BBB; margin-top: 5px; }
+
+    /* Card */
+    .q-card {
+      background: white;
+      border-radius: 26px;
+      padding: 28px 26px;
+      box-shadow: 0 8px 36px rgba(120,80,200,0.09), 0 2px 8px rgba(0,0,0,0.04);
+      border-top: 6px solid var(--accent);
+      animation: slideUp 0.35s cubic-bezier(.4,0,.2,1);
+    }
+    @keyframes slideUp {
+      from { opacity:0; transform:translateY(18px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* Progress */
+    .progress-wrap { display:flex; align-items:center; gap:12px; margin-bottom:20px; }
+    .progress-track { flex:1; height:9px; background:#F0EEF8; border-radius:99px; overflow:hidden; }
+    .progress-fill {
+      height:9px;
+      background: linear-gradient(90deg, #C8A8FF, #FF85A1);
+      border-radius:99px;
+      transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    }
+    .q-counter { font-size:13px; font-weight:700; color:#9B8BBB; white-space:nowrap; }
+
+    /* Illustration */
+    .illus-wrap {
+      background: var(--card-color);
+      border-radius:18px;
+      padding:14px 12px 8px;
+      margin-bottom:18px;
+      text-align:center;
+    }
+    .illus-wrap svg { width:100%; max-width:210px; height:110px; }
+
+    /* Badge row */
+    .badge-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+    .badge { font-size:12px; font-weight:700; padding:4px 13px; border-radius:99px; }
+    .score-pill { font-size:13px; font-weight:700; color:#9B8BBB; }
+
+    /* Question */
+    .q-text { font-size:17px; font-weight:700; color:#2D2346; line-height:1.55; margin-bottom:20px; }
+
+    /* Options */
+    .options { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
+    .opt-btn {
+      display:flex; align-items:center; gap:13px;
+      background:#FAFAFA;
+      border: 2px solid #EDE8F8;
+      border-radius:15px;
+      padding:13px 16px;
+      font-family:'Nunito',sans-serif;
+      font-size:15px; font-weight:600;
+      color:#3D2D6B;
+      cursor:pointer; text-align:left;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      width:100%;
+    }
+    .opt-btn:hover:not(:disabled) {
+      background:#F5F0FF;
+      border-color: var(--accent);
+      transform: translateX(5px);
+    }
+    .opt-btn:disabled { cursor:default; }
+    .opt-btn.correct { background:#ECFDF5; border-color:#22C55E; color:#166534; }
+    .opt-btn.wrong   { background:#FEF2F2; border-color:#EF4444; color:#991B1B; }
+    .opt-letter {
+      width:32px; height:32px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:14px; font-weight:800; flex-shrink:0;
+    }
+
+    /* Feedback */
+    .feedback {
+      display:flex; gap:13px;
+      padding:14px 16px; border-radius:15px;
+      font-size:14px; line-height:1.6;
+      margin-bottom:14px;
+      animation: fadeIn 0.25s ease;
+    }
+    @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+    .fb-ok { background:#ECFDF5; border:1.5px solid #86EFAC; color:#166534; }
+    .fb-ko { background:#FEF2F2; border:1.5px solid #FCA5A5; color:#991B1B; }
+    .fb-icon { font-size:22px; flex-shrink:0; margin-top:1px; }
+
+    /* Next button */
+    .next-btn {
+      width:100%; padding:14px; border:none; border-radius:15px;
+      color:white; font-family:'Fredoka One',cursive;
+      font-size:18px; letter-spacing:0.3px;
+      cursor:pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.13);
+    }
+    .next-btn:hover  { opacity:0.9; transform:translateY(-2px); }
+    .next-btn:active { transform:scale(0.98); }
+
+    /* Result */
+    .result-card {
+      background:white; border-radius:26px; padding:44px 28px;
+      text-align:center;
+      box-shadow: 0 8px 36px rgba(120,80,200,0.09);
+      animation: slideUp 0.4s cubic-bezier(.4,0,.2,1);
+    }
+    .result-emoji { font-size:60px; margin-bottom:14px; }
+    .result-score { font-family:'Fredoka One',cursive; font-size:68px; color:#6B4FBB; line-height:1; }
+    .result-score span { font-size:34px; color:#C4B8E8; }
+    .result-pct { font-size:16px; color:#9B8BBB; font-weight:600; margin:7px 0 18px; }
+    .result-msg { font-size:18px; font-weight:700; color:#2D2346; margin-bottom:26px; line-height:1.45; }
+    .result-bars { display:flex; gap:6px; justify-content:center; margin-bottom:30px; }
+    .rbar { height:9px; width:30px; border-radius:99px; transition:background 0.3s; }
+    .restart-btn {
+      padding:14px 38px; border:none; border-radius:15px;
+      background: linear-gradient(135deg, #C8A8FF, #FF85A1);
+      color:white; font-family:'Fredoka One',cursive; font-size:19px;
+      cursor:pointer;
+      box-shadow: 0 4px 18px rgba(180,100,200,0.28);
+      transition: opacity 0.15s, transform 0.12s;
+    }
+    .restart-btn:hover  { opacity:0.9; transform:translateY(-2px); }
+    .restart-btn:active { transform:scale(0.98); }
+
+    /* Footer */
+    .quiz-footer { text-align:center; margin-top:18px; font-size:12px; color:#BBA8D8; }
+
+    @media (max-width:480px) {
+      .q-card  { padding:20px 15px; }
+      .q-text  { font-size:15px; }
+      .opt-btn { font-size:14px; padding:11px 12px; }
+      .quiz-header h1 { font-size:24px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app-root">
+  <header class="quiz-header">
+    <h1>🎵 Quiz de Música</h1>
+    <p>1º ESO &nbsp;·&nbsp; 10 preguntas &nbsp;·&nbsp; Test y Verdadero/Falso</p>
+  </header>
+  <div id="app"></div>
+  <footer class="quiz-footer">Música · 1º ESO</footer>
+</div>
+
+<script>
+const illustrations = {
+  flute: `<svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg">
+    <rect x="20" y="48" width="160" height="13" rx="6.5" fill="#B8D4E8" stroke="#4BBFEF" stroke-width="1.5"/>
+    <circle cx="50"  cy="54" r="5" fill="#4BBFEF" opacity="0.75"/>
+    <circle cx="75"  cy="54" r="5" fill="#4BBFEF" opacity="0.75"/>
+    <circle cx="100" cy="54" r="5" fill="#4BBFEF" opacity="0.75"/>
+    <circle cx="125" cy="54" r="5" fill="#4BBFEF" opacity="0.75"/>
+    <circle cx="150" cy="54" r="5" fill="#4BBFEF" opacity="0.75"/>
+    <ellipse cx="25" cy="54" rx="8" ry="11" fill="#7CC4E8" stroke="#4BBFEF" stroke-width="1.5"/>
+    <text x="100" y="88" text-anchor="middle" font-size="13" fill="#2A8FBF" font-family="Georgia,serif" font-style="italic">flauta travesera</text>
+  </svg>`,
+
+  staff: `<svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg">
+    ${[22,36,50,64,78].map(y=>`<line x1="18" y1="${y}" x2="182" y2="${y}" stroke="#4BBFEF" stroke-width="1.5"/>`).join('')}
+    <text x="20" y="82" font-size="70" fill="#4BBFEF" font-family="serif" opacity="0.85">𝄞</text>
+    <ellipse cx="115" cy="43" rx="9" ry="6.5" fill="#4BBFEF"/>
+    <line x1="124" y1="43" x2="124" y2="8" stroke="#4BBFEF" stroke-width="2.5"/>
+    <text x="100" y="100" text-anchor="middle" font-size="12" fill="#2A8FBF" font-family="Georgia,serif" font-style="italic">pentagrama</text>
+  </svg>`,
+
+  note: `<svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="65" cy="78" rx="19" ry="13" fill="#5DBD2F" opacity="0.9"/>
+    <line x1="84" y1="78" x2="84" y2="22" stroke="#5DBD2F" stroke-width="3"/>
+    <text x="115" y="72" font-size="38" fill="#5DBD2F" font-family="serif">𝅝</text>
+    <text x="100" y="100" text-anchor="middle" font-size="12" fill="#3A8A1A" font-family="Georgia,serif" font-style="italic">redonda = 4 tiempos</text>
+  </svg>`,
+
+  waltz: `<svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg">
+    <text x="25" y="72" font-size="50" fill="#A855F7" opacity="0.1" font-weight="bold">3/4</text>
+    <circle cx="58"  cy="50" r="19" fill="#A855F7" opacity="0.18" stroke="#A855F7" stroke-width="1.5"/>
+    <text x="58"  y="57" text-anchor="middle" font-size="16" fill="#7E22CE" font-weight="800">1</text>
+    <circle cx="105" cy="65" r="15" fill="#A855F7" opacity="0.13" stroke="#A855F7" stroke-width="1.5"/>
+    <text x="105" y="71" text-anchor="middle" font-size="14" fill="#7E22CE" font-weight="700">2</text>
+    <circle cx="148" cy="65" r="15" fill="#A855F7" opacity="0.13" stroke="#A855F7" stroke-width="1.5"/>
+    <text x="148" y="71" text-anchor="middle" font-size="14" fill="#7E22CE" font-weight="700">3</text>
+    <text x="100" y="98" text-anchor="middle" font-size="12" fill="#7E22CE" font-family="Georgia,serif" font-style="italic">UN · dos · tres</text>
+  </svg>`,
+
+  dynamics: `<svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg">
+    <text x="14" y="74" font-size="40" fill="#F0A500" font-family="Georgia,serif" font-style="italic" font-weight="bold">pp</text>
+    <line x1="78" y1="55" x2="165" y2="35" stroke="#F0A500" stroke-width="1.5" opacity="0.35"/>
+    <line x1="78" y1="62" x2="165" y2="82" stroke="#F0A500" stroke-width="1.5" opacity="0.35"/>
+    <text x="162" y="66" font-size="32" fill="#F0A500" font-family="Georgia,serif" font-style="italic" font-weight="bold" opacity="0.45">ff</text>
+    <text x="100" y="100" text-anchor="middle" font-size="12" fill="#B87A00" font-family="Georgia,serif" font-style="italic">dinámica musical</text>
+  </svg>`,
+
+  clef: `<svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg">
+    ${[18,32,46,60,74].map(y=>`<line x1="38" y1="${y}" x2="172" y2="${y}" stroke="#FF6B35" stroke-width="1.5"/>`).join('')}
+    <text x="35" y="78" font-size="78" fill="#FF6B35" font-family="serif" opacity="0.88">𝄞</text>
+    <text x="100" y="100" text-anchor="middle" font-size="12" fill="#C04A18" font-family="Georgia,serif" font-style="italic">clave de Sol</text>
+  </svg>`,
+
+  cello: `<svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="100" cy="74" rx="29" ry="23" fill="#0EA5A0" opacity="0.18" stroke="#0EA5A0" stroke-width="1.5"/>
+    <ellipse cx="100" cy="42" rx="19" ry="16" fill="#0EA5A0" opacity="0.18" stroke="#0EA5A0" stroke-width="1.5"/>
+    <rect x="96" y="14" width="8" height="64" rx="4" fill="#0EA5A0" opacity="0.35"/>
+    <line x1="83" y1="26" x2="83" y2="92" stroke="#0EA5A0" stroke-width="1.5"/>
+    <line x1="91" y1="21" x2="91" y2="94" stroke="#0EA5A0" stroke-width="1.5"/>
+    <line x1="109" y1="21" x2="109" y2="94" stroke="#0EA5A0" stroke-width="1.5"/>
+    <line x1="117" y1="26" x2="117" y2="92" stroke="#0EA5A0" stroke-width="1.5"/>
+    <text x="100" y="108" text-anchor="middle" font-size="12" fill="#0A6B68" font-family="Georgia,serif" font-style="italic">violonchelo</text>
+  </svg>`,
+
+  silence: `<svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg">
+    <text x="76" y="80" font-size="66" fill="#C026D3" font-family="serif" opacity="0.85">𝄽</text>
+    <text x="100" y="102" text-anchor="middle" font-size="12" fill="#86198F" font-family="Georgia,serif" font-style="italic">silencio de negra</text>
+  </svg>`,
+
+  rhythm: `<svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="52" cy="72" rx="15" ry="11" fill="#0284C7" opacity="0.85"/>
+    <line x1="67" y1="72" x2="67" y2="30" stroke="#0284C7" stroke-width="2.5"/>
+    <text x="52" y="94" font-size="11" fill="#0284C7" text-anchor="middle" font-weight="700">negra</text>
+    <text x="52" y="107" font-size="10" fill="#0284C7" text-anchor="middle" opacity="0.7">1 tiempo</text>
+    <ellipse cx="138" cy="72" rx="13" ry="10" fill="#0284C7" opacity="0.5"/>
+    <line x1="151" y1="72" x2="151" y2="37" stroke="#0284C7" stroke-width="2.5"/>
+    <path d="M151 37 Q165 44 151 51" fill="none" stroke="#0284C7" stroke-width="2.2"/>
+    <text x="138" y="94" font-size="11" fill="#0284C7" text-anchor="middle" font-weight="700">corchea</text>
+    <text x="138" y="107" font-size="10" fill="#0284C7" text-anchor="middle" opacity="0.7">½ tiempo</text>
+  </svg>`,
+
+  piano: `<svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg">
+    <rect x="18" y="40" width="164" height="56" rx="7" fill="#16A34A" opacity="0.12" stroke="#16A34A" stroke-width="1.5"/>
+    ${[0,1,2,3,4,5,6].map(i=>`<rect x="${19+i*22}" y="41" width="20" height="55" rx="3" fill="white" stroke="#16A34A" stroke-width="1"/>`).join('')}
+    ${[1,2,4,5,6].map(i=>`<rect x="${19+i*22+14}" y="41" width="13" height="36" rx="2" fill="#16A34A" opacity="0.75"/>`).join('')}
+    <text x="100" y="107" text-anchor="middle" font-size="11" fill="#15803D" font-family="Georgia,serif" font-style="italic">Do Re Mi Fa Sol La Si</text>
+  </svg>`
+};
+
+const questions = [
+  { type:"test", text:"¿A qué familia de instrumentos pertenece la flauta travesera?",
+    options:["Viento metal","Viento madera","Cuerda frotada","Percusión"], answer:1,
+    explanation:"La flauta travesera es de viento madera. Aunque es de metal, el sonido se produce soplando sobre un orificio, como en los instrumentos de madera.",
+    emoji:"🎵", color:"#FFD6E7", accent:"#FF85A1", illustration:"flute" },
+  { type:"vf", text:"El pentagrama tiene 5 líneas y 4 espacios.",
+    options:["Verdadero","Falso"], answer:0,
+    explanation:"¡Correcto! El pentagrama son 5 líneas horizontales paralelas y los 4 espacios entre ellas. En él escribimos las notas musicales.",
+    emoji:"🎼", color:"#C8F0FF", accent:"#4BBFEF", illustration:"staff" },
+  { type:"test", text:"¿Cuántos tiempos dura una redonda en el compás de 4/4?",
+    options:["1 tiempo","2 tiempos","3 tiempos","4 tiempos"], answer:3,
+    explanation:"La redonda es la figura de mayor duración y vale 4 tiempos en el compás de 4/4. Por eso ocupa todo el compás ella sola.",
+    emoji:"🎶", color:"#D4F0C0", accent:"#5DBD2F", illustration:"note" },
+  { type:"vf", text:"El vals se escribe en compás de 3/4.",
+    options:["Verdadero","Falso"], answer:0,
+    explanation:"¡Exacto! El vals tiene 3 tiempos por compás: UN-dos-tres. Ese ritmo ternario es lo que le da su movimiento tan característico.",
+    emoji:"💃", color:"#F5E6FF", accent:"#A855F7", illustration:"waltz" },
+  { type:"test", text:"¿Qué término italiano indica que hay que tocar muy suave?",
+    options:["Forte (f)","Mezzo-forte (mf)","Pianissimo (pp)","Fortissimo (ff)"], answer:2,
+    explanation:"Pianissimo (pp) significa muy suave. Las dinámicas van de pp (muy suave) hasta ff (muy fuerte), pasando por p, mp, mf y f.",
+    emoji:"🤫", color:"#FFF0C0", accent:"#F0A500", illustration:"dynamics" },
+  { type:"vf", text:"La clave de Sol se usa para instrumentos y voces agudas.",
+    options:["Verdadero","Falso"], answer:0,
+    explanation:"Correcto. La clave de Sol se coloca en la 2ª línea del pentagrama e indica que esa línea es la nota Sol. Se usa para violín, flauta, voz soprano...",
+    emoji:"🎤", color:"#FFE4D0", accent:"#FF6B35", illustration:"clef" },
+  { type:"test", text:"¿Cuál de estos instrumentos pertenece a la familia de cuerda frotada?",
+    options:["Trompeta","Violonchelo","Oboe","Xilófono"], answer:1,
+    explanation:"El violonchelo es de cuerda frotada: el arco frota las cuerdas para producir sonido. La trompeta es viento metal, el oboe viento madera y el xilófono percusión.",
+    emoji:"🎻", color:"#D0F0E8", accent:"#0EA5A0", illustration:"cello" },
+  { type:"test", text:"¿Cómo se llama el silencio equivalente a una negra?",
+    options:["Silencio de redonda","Silencio de blanca","Silencio de negra","Silencio de corchea"], answer:2,
+    explanation:"Cada figura musical tiene su silencio equivalente. El silencio de negra dura 1 tiempo. Se representa con un pequeño gancho.",
+    emoji:"🤐", color:"#FDE8FF", accent:"#C026D3", illustration:"silence" },
+  { type:"vf", text:"Una corchea vale más tiempo que una negra.",
+    options:["Verdadero","Falso"], answer:1,
+    explanation:"Falso. La corchea vale medio tiempo, mientras que la negra vale 1 tiempo completo. Orden: redonda > blanca > negra > corchea > semicorchea.",
+    emoji:"⏱️", color:"#C8F0FF", accent:"#0284C7", illustration:"rhythm" },
+  { type:"test", text:"¿Cuántas notas diferentes tiene la escala de Do mayor?",
+    options:["5 notas","6 notas","7 notas","8 notas"], answer:2,
+    explanation:"La escala de Do mayor tiene 7 notas distintas: Do, Re, Mi, Fa, Sol, La, Si. Si añadimos el Do de octava superior son 8 sonidos, pero solo 7 notas diferentes.",
+    emoji:"🎹", color:"#D4F0C0", accent:"#16A34A", illustration:"piano" }
+];
+
+let current = 0, score = 0, answered = false;
+
+function render() {
+  const app = document.getElementById('app');
+  if (current >= questions.length) renderResult(app);
+  else renderQuestion(app);
+}
+
+function renderQuestion(app) {
+  const q = questions[current];
+  const pct = Math.round((current / questions.length) * 100);
+  const letters = ['A','B','C','D'];
+  app.innerHTML = `
+    <div class="q-card" style="--card-color:${q.color};--accent:${q.accent}">
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <span class="q-counter">${current+1} / ${questions.length}</span>
+      </div>
+      <div class="illus-wrap">${illustrations[q.illustration]}</div>
+      <div class="badge-row">
+        <span class="badge" style="background:${q.accent}22;color:${q.accent};border:1px solid ${q.accent}55">
+          ${q.emoji} ${q.type==='vf' ? 'Verdadero o Falso' : 'Tipo test'}
+        </span>
+        <span class="score-pill">⭐ ${score} pts</span>
+      </div>
+      <div class="q-text">${q.text}</div>
+      <div class="options" id="opts">
+        ${q.options.map((o,i)=>`
+          <button class="opt-btn" id="opt${i}" onclick="choose(${i})">
+            <span class="opt-letter" style="background:${q.accent}22;color:${q.accent}">
+              ${q.type==='vf' ? (i===0?'V':'F') : letters[i]}
+            </span>
+            <span>${o}</span>
+          </button>`).join('')}
+      </div>
+      <div id="feedback"></div>
+      <div id="next-wrap"></div>
+    </div>`;
+}
+
+function choose(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+  document.getElementById('opt'+q.answer).classList.add('correct');
+  const ok = idx === q.answer;
+  if (!ok) document.getElementById('opt'+idx).classList.add('wrong');
+  else score++;
+  document.getElementById('feedback').innerHTML =
+    `<div class="feedback ${ok?'fb-ok':'fb-ko'}">
+      <span class="fb-icon">${ok?'✅':'❌'}</span>
+      <div><strong>${ok?'¡Correcto!':'Incorrecto'}</strong><br>${q.explanation}</div>
+    </div>`;
+  const label = current < questions.length-1 ? 'Siguiente pregunta →' : 'Ver resultado →';
+  document.getElementById('next-wrap').innerHTML =
+    `<button class="next-btn" style="background:${q.accent}" onclick="next()">${label}</button>`;
+}
+
+function next() { current++; answered = false; render(); }
+
+function renderResult(app) {
+  const pct = Math.round((score/questions.length)*100);
+  const msg = pct>=80
+    ? "🏆 ¡Eres un crack de la música!"
+    : pct>=50 ? "🎵 ¡Muy bien! Sigue practicando."
+    : "💪 ¡Ánimo! Repasa los contenidos y vuelve a intentarlo.";
+  app.innerHTML = `
+    <div class="result-card">
+      <div class="result-emoji">${pct>=80?'🎸':pct>=50?'🎶':'🎼'}</div>
+      <div class="result-score">${score}<span>/${questions.length}</span></div>
+      <div class="result-pct">${pct}% de aciertos</div>
+      <div class="result-msg">${msg}</div>
+      <div class="result-bars">
+        ${questions.map((q,i)=>`<div class="rbar" style="background:${i<score?q.accent:'#E5E0F5'}"></div>`).join('')}
+      </div>
+      <button class="restart-btn" onclick="restart()">🔄 Volver a intentarlo</button>
+    </div>`;
+}
+
+function restart() { current=0; score=0; answered=false; render(); }
+
+render();
+</script>
+</body>
+</html>
